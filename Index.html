@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Babylon.js – Cargar modelo local</title>
+  <style>
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; font-family:sans-serif; background:#111; color:#eee; }
+    #renderCanvas { 
+        margin: auto; 
+        aspect-ratio: 16/9;
+        max-height: 20%; touch-action:none; display:block; }
+  .ui {
+  top: 10px;
+  left: 10px;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 10px 15px;
+  border-radius: 10px;
+  max-height: 90%;          /* ocupa como mucho el 90% de la altura de la ventana */
+  overflow-y: auto;         /* permite desplazarse verticalmente */
+  scrollbar-width: thin;    /* (Firefox) scrollbar discreta */
+}
+    .ui button {
+      display:block;
+      width:100%;
+      margin:3px 0;
+      padding:6px;
+      background:#333;
+      border:none;
+      color:white;
+      cursor:pointer;
+      border-radius:6px;
+      transition:background 0.2s;
+      overflow-y:auto;
+
+    }
+    .ui button:hover { background:#555; }
+  </style>
+  <!-- Librerías -->
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+</head>
+<body>
+  <h1 style="text-align:center;">Load 3D Model Test</h1>
+  <canvas id="renderCanvas"></canvas>
+
+  <div class="ui">
+    <h2>Animation Controller</h2>
+    <button onclick="playAnimation('Idle')">Idle</button>
+    <button onclick="playAnimation('Idle_Gun')">Idle_Gun</button>
+    <button onclick="playAnimation('Walk')">Walk</button>
+    <button onclick="playAnimation('Walk_Gun')">Walk_Gun</button>
+    <button onclick="playAnimation('Run')">Run</button>
+    <button onclick="playAnimation('Run_Gun')">Run_Gun</button>
+    <button onclick="playAnimation('Run_Gun_Shoot')">Run_Gun_Shoot</button>
+    <button onclick="playAnimation('Jump')">Jump</button>
+    <button onclick="playAnimation('Jump_Idle')">Jump_Idle</button>
+    <button onclick="playAnimation('Jump_Land')">Jump_Land</button>
+    <button onclick="playAnimation('Punch', false)">Punch</button>
+    <button onclick="playAnimation('Weapon')">Weapon</button>
+    <button onclick="playAnimation('HitReact', false)">HitReact</button>
+    <button onclick="playAnimation('Duck', false)">Duck</button>
+    <button onclick="playAnimation('Wave', false)">Wave</button>
+    <button onclick="playAnimation('Yes', false)">Yes</button>
+    <button onclick="playAnimation('No', false)">No</button>
+    <button onclick="playAnimation('Death', false)">Death</button>
+  </div>
+
+  <script src="loadModel.js"></script>
+</body>
+</html>
