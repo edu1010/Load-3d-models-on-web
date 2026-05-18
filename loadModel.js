@@ -21,7 +21,8 @@ const state = {
   camera: null,
   animationGroups: [],
   currentIndex: -1,
-  isPaused: false
+  isPaused: false,
+  modelLoaded: false
 };
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -36,11 +37,17 @@ async function initializeApp() {
   state.engine = new BABYLON.Engine(canvas, true);
 
   try {
-    state.scene = await createScene(canvas);
-    setStatus("Escena preparada.");
+    state.scene = createScene(canvas);
+
+    // TODO PAS 3:
+    // Crida aqui una funcio asincrona per carregar el model GLTF i
+    // registrar les seves animacions.
+    // Exemple d'objectiu: await loadModelAndAnimations(state.scene);
+
+    setStatus("Escena base preparada. Consulta el README de la branca d'alumnat.");
   } catch (error) {
     console.error(error);
-    setStatus("Error carregant l'escena. Revisa la consola.");
+    setStatus("Error inicialitzant l'escena.");
   }
 
   state.engine.runRenderLoop(() => {
@@ -75,6 +82,7 @@ function bindUiEvents() {
   ui.stopBtn.addEventListener("click", () => {
     const activeGroup = getCurrentGroup();
     if (!activeGroup) {
+      setStatus("Cap animacio activa. Implementa el PAS 5.");
       return;
     }
 
@@ -86,6 +94,7 @@ function bindUiEvents() {
   ui.pauseBtn.addEventListener("click", () => {
     const activeGroup = getCurrentGroup();
     if (!activeGroup) {
+      setStatus("Cap animacio activa. Implementa el PAS 5.");
       return;
     }
 
@@ -103,6 +112,7 @@ function bindUiEvents() {
 
   ui.nextBtn.addEventListener("click", () => {
     if (state.animationGroups.length === 0) {
+      setStatus("No hi ha animacions carregades encara.");
       return;
     }
 
@@ -112,7 +122,9 @@ function bindUiEvents() {
 
   ui.animationSelect.addEventListener("change", (event) => {
     const index = Number(event.target.value);
-    playAnimationByIndex(index);
+    if (!Number.isNaN(index)) {
+      playAnimationByIndex(index);
+    }
   });
 
   ui.speedRange.addEventListener("input", () => {
@@ -145,7 +157,7 @@ function bindUiEvents() {
   });
 }
 
-async function createScene(canvas) {
+function createScene(canvas) {
   const scene = new BABYLON.Scene(state.engine);
   scene.clearColor = new BABYLON.Color4(0.02, 0.04, 0.1, 1);
 
@@ -158,88 +170,39 @@ async function createScene(canvas) {
     scene
   );
   state.camera.attachControl(canvas, true);
-  state.camera.wheelDeltaPercentage = 0.01;
-  state.camera.lowerRadiusLimit = 1;
-  state.camera.upperRadiusLimit = 40;
 
   const hemi = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), scene);
   hemi.intensity = 0.9;
 
-  const key = new BABYLON.DirectionalLight("key", new BABYLON.Vector3(-1, -2, -1), scene);
-  key.position = new BABYLON.Vector3(10, 12, 8);
-  key.intensity = 0.55;
+  // Caixa de referencia: la podeu eliminar quan carregueu el model GLTF.
+  const helperBox = BABYLON.MeshBuilder.CreateBox("helperBox", { size: 1 }, scene);
+  helperBox.position.y = 0.5;
+  const helperMat = new BABYLON.StandardMaterial("helperMat", scene);
+  helperMat.diffuseColor = new BABYLON.Color3(0.95, 0.65, 0.15);
+  helperBox.material = helperMat;
+
+  scene.registerBeforeRender(() => {
+    helperBox.rotation.y += 0.01;
+  });
 
   const ground = BABYLON.MeshBuilder.CreateGround("ground", { width: 24, height: 24 }, scene);
   const groundMaterial = new BABYLON.StandardMaterial("groundMaterial", scene);
   groundMaterial.diffuseColor = new BABYLON.Color3(0.1, 0.16, 0.27);
-  groundMaterial.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
   ground.material = groundMaterial;
-  ground.position.y = -0.01;
 
-  const envTex = BABYLON.CubeTexture.CreateFromPrefilteredData(
-    "https://assets.babylonjs.com/environments/environmentSpecular.env",
-    scene
-  );
-  scene.environmentTexture = envTex;
-  scene.environmentIntensity = 0.8;
-
-  scene.animationPropertiesOverride = new BABYLON.AnimationPropertiesOverride();
-  scene.animationPropertiesOverride.enableBlending = true;
-  scene.animationPropertiesOverride.blendingSpeed = 0.08;
-  scene.animationPropertiesOverride.loopMode = BABYLON.Animation.ANIMATIONLOOPMODE_CYCLE;
-
-  await loadMainModel(scene);
   return scene;
 }
 
-async function loadMainModel(scene) {
-  setStatus("Carregant model 3D...");
-
-  const result = await BABYLON.SceneLoader.ImportMeshAsync(
-    "",
-    MODEL_CONFIG.rootUrl,
-    MODEL_CONFIG.fileName,
-    scene
-  );
-
-  const meshesWithGeometry = result.meshes.filter((mesh) => mesh.getTotalVertices && mesh.getTotalVertices() > 0);
-  focusCameraOnMeshes(meshesWithGeometry);
-
-  registerAnimationGroups(result.animationGroups);
-
-  if (state.animationGroups.length > 0) {
-    playAnimationByIndex(0);
-  } else {
-    setStatus("Model carregat, pero no te animacions.");
-  }
+// TODO PAS 3:
+// Implementa aquesta funcio per carregar el model GLTF.
+// Pista: SceneLoader.ImportMeshAsync("", MODEL_CONFIG.rootUrl, MODEL_CONFIG.fileName, scene)
+async function loadModelAndAnimations(scene) {
+  setStatus("Implementa loadModelAndAnimations() al PAS 3 del README.");
+  return scene;
 }
 
-function focusCameraOnMeshes(meshes) {
-  if (!meshes || meshes.length === 0) {
-    state.camera.setTarget(BABYLON.Vector3.Zero());
-    state.camera.radius = 6;
-    return;
-  }
-
-  let min = new BABYLON.Vector3(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
-  let max = new BABYLON.Vector3(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
-
-  for (const mesh of meshes) {
-    const bounds = mesh.getBoundingInfo().boundingBox;
-    min = BABYLON.Vector3.Minimize(min, bounds.minimumWorld);
-    max = BABYLON.Vector3.Maximize(max, bounds.maximumWorld);
-  }
-
-  const center = min.add(max).scale(0.5);
-  const size = max.subtract(min);
-  const radius = Math.max(size.length() * 0.5, 1);
-
-  state.camera.setTarget(center);
-  state.camera.radius = radius * 2.4;
-  state.camera.lowerRadiusLimit = radius * 0.6;
-  state.camera.upperRadiusLimit = radius * 6;
-}
-
+// TODO PAS 4:
+// Reomple el <select> amb les animacions carregades.
 function registerAnimationGroups(animationGroups) {
   state.animationGroups = animationGroups.slice();
   state.currentIndex = -1;
@@ -255,39 +218,31 @@ function registerAnimationGroups(animationGroups) {
     return;
   }
 
-  ui.animationSelect.disabled = false;
-
-  state.animationGroups.forEach((group, index) => {
-    const option = document.createElement("option");
-    option.value = String(index);
-    option.textContent = group.name || `Animacio ${index + 1}`;
-    ui.animationSelect.append(option);
-  });
-
-  setStatus(`${state.animationGroups.length} animacions detectades.`);
+  // TODO: Crear opcions amb el nom de cada AnimationGroup.
+  // Quan acabis, deixa el select habilitat i mostra l'estat.
+  ui.animationSelect.disabled = true;
+  setStatus("Implementa registerAnimationGroups() al PAS 4 del README.");
 }
 
+// TODO PAS 5:
+// Fer que es pari l'animacio activa i es reprodueixi la seleccionada.
 function playAnimationByIndex(index) {
+  if (!state.modelLoaded || state.animationGroups.length === 0) {
+    setStatus("Encara no hi ha animacions disponibles. Revisa PAS 3, 4 i 5.");
+    return;
+  }
+
   const targetGroup = state.animationGroups[index];
   if (!targetGroup) {
     return;
   }
 
-  state.animationGroups.forEach((group, currentIndex) => {
-    if (currentIndex !== index) {
-      group.stop();
-    }
-  });
-
-  targetGroup.reset();
-  targetGroup.loopAnimation = ui.loopToggle.checked;
-  targetGroup.speedRatio = Number(ui.speedRange.value);
-  targetGroup.play(ui.loopToggle.checked);
-
-  state.currentIndex = index;
-  state.isPaused = false;
-  ui.animationSelect.value = String(index);
-  setStatus(`Animacio activa: ${targetGroup.name}`);
+  // TODO:
+  // 1) Atura la resta d'animacions.
+  // 2) Fes reset() al grup actiu.
+  // 3) Configura loopAnimation i speedRatio.
+  // 4) play() i actualitza currentIndex / estat.
+  setStatus("Implementa playAnimationByIndex() al PAS 5 del README.");
 }
 
 function getCurrentGroup() {
@@ -302,6 +257,7 @@ function setStatus(message) {
   ui.statusBox.textContent = message;
 }
 
+// API opcional per proves des de consola.
 window.playAnimation = (nameOrIndex, loop = true, speed = 1) => {
   if (typeof nameOrIndex === "number") {
     ui.loopToggle.checked = loop;
